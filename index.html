@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Orrery: Bimetallic</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Brass HUD Bar -->
+    <header class="hud-bar" aria-label="Game Status and Controls">
+      <div class="hud-group hud-level">
+        <div class="hud-badge" id="hud-level-num">01 / 05</div>
+        <div class="hud-title-wrap">
+          <span class="hud-label">CHAMBER</span>
+          <h1 class="hud-level-name" id="hud-level-name">Brass Awakening</h1>
+        </div>
+      </div>
+
+      <div class="hud-group hud-latches" aria-live="polite">
+        <span class="hud-label">CIRCUIT LATCHES</span>
+        <div class="latch-readout">
+          <div class="latch-pips" id="hud-latch-pips" aria-hidden="true"></div>
+          <span class="latch-count" id="hud-latch-count">0 / 1</span>
+        </div>
+      </div>
+
+      <div class="hud-group hud-switch" id="hud-switch-panel" aria-live="polite">
+        <div class="switch-header">
+          <span class="hud-label" id="hud-switch-label">NEAREST SWITCH</span>
+          <span class="switch-delta" id="hud-switch-delta">Stand near a dial</span>
+        </div>
+        <div class="switch-meter-row">
+          <span class="switch-temp-val" id="hud-switch-current">--°</span>
+          <div class="thermal-bar" aria-hidden="true">
+            <div class="thermal-fill" id="hud-thermal-fill"></div>
+            <div class="thermal-target-pin" id="hud-thermal-target"></div>
+          </div>
+          <span class="switch-target-val" id="hud-switch-target">TGT --°</span>
+        </div>
+      </div>
+
+      <div class="hud-group hud-warning" id="hud-crumble-panel" data-active="false" aria-live="assertive">
+        <span class="hud-label">FLOOR INTEGRITY</span>
+        <div class="crumble-meter-row">
+          <span class="crumble-text" id="hud-crumble-text">SOLID</span>
+          <div class="crumble-bar" aria-hidden="true">
+            <div class="crumble-fill" id="hud-crumble-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-group hud-actions">
+        <button type="button" class="brass-btn icon-btn" id="btn-pause" title="Pause / Resume (P)" aria-label="Pause or Resume">
+          <span class="btn-icon" id="icon-pause">❚❚</span>
+          <span class="btn-text">Pause</span>
+        </button>
+        <button type="button" class="brass-btn icon-btn" id="btn-restart" title="Restart Level (R)" aria-label="Restart Level">
+          <span class="btn-icon">↻</span>
+          <span class="btn-text">Restart</span>
+        </button>
+        <button type="button" class="brass-btn icon-btn" id="btn-levels" title="Level Select (L)" aria-label="Level Select">
+          <span class="btn-icon">☰</span>
+          <span class="btn-text">Levels</span>
+        </button>
+        <button type="button" class="brass-btn icon-btn" id="btn-mute" title="Toggle Audio (M)" aria-label="Toggle Mute" aria-pressed="false">
+          <span class="btn-icon" id="icon-mute">🔊</span>
+        </button>
+        <button type="button" class="brass-btn icon-btn" id="btn-motion" title="Toggle Reduced Motion" aria-label="Toggle Reduced Motion" aria-pressed="false">
+          <span class="btn-icon">✦</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Single-Screen Arena -->
+    <main class="arena-stage">
+      <div class="canvas-frame">
+        <canvas id="game-canvas" width="960" height="576" aria-label="Orrery Bimetallic game arena"></canvas>
+
+        <!-- Subtle floating feedback toast -->
+        <div class="arena-toast" id="arena-toast" aria-live="polite"></div>
+
+        <!-- Overlay: Start Screen -->
+        <section class="overlay-screen" id="overlay-start" data-visible="true" aria-label="Start Screen">
+          <div class="overlay-card start-card">
+            <div class="card-crest">ASTROLUX MAINTENANCE CORPS</div>
+            <h2 class="game-title">Orrery: <span>Bimetallic</span></h2>
+            <p class="game-subtitle">
+              Pilot the brass maintenance craft across unstable celestial plates.
+              Tune every bimetallic dial to its exact target temperature to unseal the exit latch.
+            </p>
+
+            <div class="legend-grid">
+              <div class="legend-item">
+                <span class="legend-swatch swatch-switch"></span>
+                <div>
+                  <strong>Bimetallic Dials</strong>
+                  <span>Stand nearby &amp; tune with <kbd>Q</kbd>/<kbd>E</kbd> or <kbd>-</kbd>/<kbd>+</kbd></span>
+                </div>
+              </div>
+              <div class="legend-item">
+                <span class="legend-swatch swatch-crumble"></span>
+                <div>
+                  <strong>Unstable Plates</strong>
+                  <span>Collapse <strong>2.0s</strong> after you step on them</span>
+                </div>
+              </div>
+              <div class="legend-item">
+                <span class="legend-swatch swatch-arm"></span>
+                <div>
+                  <strong>Planetary Arms</strong>
+                  <span>Retrograde &amp; reversing sweeps stun on impact</span>
+                </div>
+              </div>
+              <div class="legend-item">
+                <span class="legend-swatch swatch-exit"></span>
+                <div>
+                  <strong>Celestial Exit</strong>
+                  <span>Opens once all circuit latches lock to exact targets</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="overlay-buttons">
+              <button type="button" class="brass-btn primary-btn" id="btn-start-play">Launch Craft</button>
+              <button type="button" class="brass-btn" id="btn-start-levels">Select Chamber</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Overlay: Level Select -->
+        <section class="overlay-screen" id="overlay-levels" data-visible="false" aria-label="Level Select">
+          <div class="overlay-card">
+            <div class="card-crest">ORRERY CHAMBERS</div>
+            <h2 class="overlay-heading">Select Chamber</h2>
+            <div class="level-grid" id="level-select-grid"></div>
+            <div class="overlay-buttons">
+              <button type="button" class="brass-btn" id="btn-levels-back">Back</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Overlay: Pause -->
+        <section class="overlay-screen" id="overlay-pause" data-visible="false" aria-label="Paused">
+          <div class="overlay-card compact-card">
+            <div class="card-crest">CHRONOMETER HALTED</div>
+            <h2 class="overlay-heading">Paused</h2>
+            <p class="overlay-copy" id="pause-level-desc"></p>
+            <div class="overlay-buttons">
+              <button type="button" class="brass-btn primary-btn" id="btn-resume">Resume</button>
+              <button type="button" class="brass-btn" id="btn-pause-restart">Restart Chamber</button>
+              <button type="button" class="brass-btn" id="btn-pause-levels">Chambers</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Overlay: Level Complete -->
+        <section class="overlay-screen" id="overlay-complete" data-visible="false" aria-label="Chamber Complete">
+          <div class="overlay-card compact-card">
+            <div class="card-crest" id="complete-crest">CIRCUIT CALIBRATED</div>
+            <h2 class="overlay-heading" id="complete-heading">Chamber Cleared</h2>
+            <p class="overlay-copy" id="complete-stats"></p>
+            <div class="overlay-buttons">
+              <button type="button" class="brass-btn primary-btn" id="btn-next-level">Next Chamber</button>
+              <button type="button" class="brass-btn" id="btn-replay-level">Replay</button>
+              <button type="button" class="brass-btn" id="btn-complete-levels">Chambers</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Overlay: Game Over / Retry -->
+        <section class="overlay-screen" id="overlay-gameover" data-visible="false" aria-label="Craft Lost">
+          <div class="overlay-card compact-card danger-card">
+            <div class="card-crest">STRUCTURAL FAILURE</div>
+            <h2 class="overlay-heading">Craft Lost</h2>
+            <p class="overlay-copy" id="gameover-reason">A floor plate collapsed beneath your craft.</p>
+            <div class="overlay-buttons">
+              <button type="button" class="brass-btn primary-btn" id="btn-retry">Retry Chamber (R)</button>
+              <button type="button" class="brass-btn" id="btn-gameover-levels">Chambers</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- Bottom Controls Bar: Desktop key hints + Interactive On-Screen Controls for Touch & Mouse -->
+    <footer class="controls-bar" aria-label="On-Screen Controls">
+      <div class="dpad-cluster" aria-label="Directional Controls">
+        <button type="button" class="ctrl-btn" data-dir="up" aria-label="Move Up">▲</button>
+        <div class="dpad-mid">
+          <button type="button" class="ctrl-btn" data-dir="left" aria-label="Move Left">◀</button>
+          <button type="button" class="ctrl-btn" data-dir="down" aria-label="Move Down">▼</button>
+          <button type="button" class="ctrl-btn" data-dir="right" aria-label="Move Right">▶</button>
+        </div>
+      </div>
+
+      <div class="desktop-hints">
+        <span><kbd>WASD</kbd> / <kbd>Arrows</kbd> Move</span>
+        <span><kbd>Q</kbd> / <kbd>-</kbd> Cool (-5°)</span>
+        <span><kbd>E</kbd> / <kbd>+</kbd> Heat (+5°)</span>
+        <span><kbd>P</kbd> Pause</span>
+        <span><kbd>R</kbd> Restart</span>
+      </div>
+
+      <div class="thermal-cluster" aria-label="Bimetallic Heat Controls">
+        <button type="button" class="ctrl-btn thermal-btn cool-btn" id="btn-cool" data-heat="-1" aria-label="Cool Switch (-5 degrees)">
+          <span>−5°</span>
+          <small>COOL (Q)</small>
+        </button>
+        <button type="button" class="ctrl-btn thermal-btn heat-btn" id="btn-heat" data-heat="1" aria-label="Heat Switch (+5 degrees)">
+          <span>+5°</span>
+          <small>HEAT (E)</small>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <script defer src="js/audio.js"></script>
+  <script defer src="js/levels.js"></script>
+  <script defer src="js/engine.js"></script>
+  <script defer src="js/renderer.js"></script>
+  <script defer src="js/main.js"></script>
+</body>
+</html>
